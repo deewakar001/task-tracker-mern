@@ -8,7 +8,18 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Plus, ListTodo, ClipboardList, ActivitySquare, CheckCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  Plus,
+  ListTodo,
+  ClipboardList,
+  ActivitySquare,
+  CheckCircle,
+  Moon,
+  Sun,
+  Search,
+  X,
+} from "lucide-react";
 import { TaskCard } from "@/components/TaskCard";
 import { TaskForm, TaskFormValues } from "@/components/TaskForm";
 import {
@@ -26,6 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useTheme } from "@/components/ThemeProvider";
 
 type SortOption = "newest" | "oldest" | "due-date" | "priority";
 
@@ -35,10 +47,12 @@ export default function Home() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
+  const [search, setSearch] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { theme, toggleTheme } = useTheme();
 
   const queryParams = {
     ...(statusFilter !== "all" && { status: statusFilter as TaskStatus }),
@@ -78,18 +92,24 @@ export default function Home() {
     });
   };
 
-  const sortedTasks = useMemo(() => {
+  const sortedAndFilteredTasks = useMemo(() => {
     if (!tasks) return [];
-    return [...tasks].sort((a, b) => {
-      if (sortBy === "newest") {
+    const q = search.toLowerCase().trim();
+    const filtered = q
+      ? tasks.filter(
+          (t) =>
+            t.title.toLowerCase().includes(q) ||
+            (t.description ?? "").toLowerCase().includes(q),
+        )
+      : tasks;
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "newest")
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      }
-      if (sortBy === "oldest") {
+      if (sortBy === "oldest")
         return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      }
-      if (sortBy === "priority") {
+      if (sortBy === "priority")
         return (PRIORITY_ORDER[a.priority] ?? 2) - (PRIORITY_ORDER[b.priority] ?? 2);
-      }
       if (sortBy === "due-date") {
         if (!a.dueDate && !b.dueDate) return 0;
         if (!a.dueDate) return 1;
@@ -98,76 +118,152 @@ export default function Home() {
       }
       return 0;
     });
-  }, [tasks, sortBy]);
+  }, [tasks, sortBy, search]);
 
   const totalCount = allTasks?.length ?? 0;
   const todoCount = allTasks?.filter((t) => t.status === TaskStatus.todo).length ?? 0;
-  const inProgressCount = allTasks?.filter((t) => t.status === TaskStatus["in-progress"]).length ?? 0;
+  const inProgressCount =
+    allTasks?.filter((t) => t.status === TaskStatus["in-progress"]).length ?? 0;
   const doneCount = allTasks?.filter((t) => t.status === TaskStatus.done).length ?? 0;
+
+  const hasActiveFilters = statusFilter !== "all" || priorityFilter !== "all" || search !== "";
 
   return (
     <div className="min-h-screen bg-background pb-12">
-      <header className="bg-card border-b sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      {/* Header */}
+      <header className="bg-card border-b sticky top-0 z-10 shadow-sm">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="bg-primary/10 p-2 rounded-lg">
               <ListTodo className="h-5 w-5 text-primary" />
             </div>
             <h1 className="text-xl font-semibold tracking-tight">Task Tracker</h1>
           </div>
 
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button data-testid="btn-add-task">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Task
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
-              <DialogHeader>
-                <DialogTitle>Create New Task</DialogTitle>
-              </DialogHeader>
-              <TaskForm onSubmit={handleCreateTask} isPending={createTaskMutation.isPending} />
-            </DialogContent>
-          </Dialog>
+          {/* Search */}
+          <div className="relative flex-1 max-w-xs hidden sm:block">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search tasks..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 pr-8 h-9"
+              data-testid="input-search"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                data-testid="btn-clear-search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Dark mode toggle */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              className="h-9 w-9"
+              data-testid="btn-toggle-theme"
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button data-testid="btn-add-task">
+                  <Plus className="h-4 w-4 mr-1.5" />
+                  Add Task
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[500px]">
+                <DialogHeader>
+                  <DialogTitle>Create New Task</DialogTitle>
+                </DialogHeader>
+                <TaskForm
+                  onSubmit={handleCreateTask}
+                  isPending={createTaskMutation.isPending}
+                />
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+
+        {/* Mobile search */}
+        <div className="sm:hidden border-t px-4 py-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search tasks..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 pr-8 h-9"
+              data-testid="input-search-mobile"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         {/* Stats Row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-card rounded-xl p-4 border shadow-sm">
-            <div className="flex items-center gap-2 text-muted-foreground mb-2">
-              <ClipboardList className="h-4 w-4" />
-              <h3 className="text-sm font-medium">Total</h3>
+          {[
+            {
+              label: "Total",
+              count: totalCount,
+              icon: <ClipboardList className="h-4 w-4" />,
+              color: "text-muted-foreground",
+              testId: "stat-total",
+            },
+            {
+              label: "To Do",
+              count: todoCount,
+              icon: <div className="h-4 w-4 rounded-full border-2 border-current opacity-70" />,
+              color: "text-blue-600 dark:text-blue-400",
+              testId: "stat-todo",
+            },
+            {
+              label: "In Progress",
+              count: inProgressCount,
+              icon: <ActivitySquare className="h-4 w-4" />,
+              color: "text-amber-600 dark:text-amber-400",
+              testId: "stat-in-progress",
+            },
+            {
+              label: "Done",
+              count: doneCount,
+              icon: <CheckCircle className="h-4 w-4" />,
+              color: "text-green-600 dark:text-green-400",
+              testId: "stat-done",
+            },
+          ].map(({ label, count, icon, color, testId }) => (
+            <div key={label} className="bg-card rounded-xl p-4 border shadow-sm">
+              <div className={`flex items-center gap-2 mb-2 ${color}`}>
+                {icon}
+                <h3 className="text-sm font-medium">{label}</h3>
+              </div>
+              <p className="text-2xl font-bold" data-testid={testId}>
+                {count}
+              </p>
             </div>
-            <p className="text-2xl font-bold" data-testid="stat-total">{totalCount}</p>
-          </div>
-          <div className="bg-card rounded-xl p-4 border shadow-sm">
-            <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 mb-2">
-              <div className="h-4 w-4 rounded-full border-2 border-current opacity-70" />
-              <h3 className="text-sm font-medium">To Do</h3>
-            </div>
-            <p className="text-2xl font-bold" data-testid="stat-todo">{todoCount}</p>
-          </div>
-          <div className="bg-card rounded-xl p-4 border shadow-sm">
-            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 mb-2">
-              <ActivitySquare className="h-4 w-4" />
-              <h3 className="text-sm font-medium">In Progress</h3>
-            </div>
-            <p className="text-2xl font-bold" data-testid="stat-in-progress">{inProgressCount}</p>
-          </div>
-          <div className="bg-card rounded-xl p-4 border shadow-sm">
-            <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mb-2">
-              <CheckCircle className="h-4 w-4" />
-              <h3 className="text-sm font-medium">Done</h3>
-            </div>
-            <p className="text-2xl font-bold" data-testid="stat-done">{doneCount}</p>
-          </div>
+          ))}
         </div>
 
         {/* Filters + Sort */}
-        <div className="flex flex-wrap items-center gap-3 mb-6">
+        <div className="flex flex-wrap items-center gap-3 mb-5">
           <span className="text-sm font-medium text-muted-foreground">Filter:</span>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-[140px]" data-testid="filter-status">
@@ -180,6 +276,7 @@ export default function Home() {
               <SelectItem value={TaskStatus.done}>Done</SelectItem>
             </SelectContent>
           </Select>
+
           <Select value={priorityFilter} onValueChange={setPriorityFilter}>
             <SelectTrigger className="w-[140px]" data-testid="filter-priority">
               <SelectValue placeholder="Priority" />
@@ -192,9 +289,9 @@ export default function Home() {
             </SelectContent>
           </Select>
 
-          <span className="text-sm font-medium text-muted-foreground ml-2">Sort:</span>
+          <span className="text-sm font-medium text-muted-foreground">Sort:</span>
           <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-            <SelectTrigger className="w-[160px]" data-testid="sort-tasks">
+            <SelectTrigger className="w-[165px]" data-testid="sort-tasks">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
@@ -205,49 +302,73 @@ export default function Home() {
             </SelectContent>
           </Select>
 
-          {(statusFilter !== "all" || priorityFilter !== "all") && (
+          {hasActiveFilters && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => {
                 setStatusFilter("all");
                 setPriorityFilter("all");
+                setSearch("");
               }}
               className="text-muted-foreground hover:text-foreground ml-auto"
+              data-testid="btn-clear-filters"
             >
-              Clear filters
+              <X className="h-3.5 w-3.5 mr-1" />
+              Clear all
             </Button>
           )}
         </div>
+
+        {/* Result count */}
+        {!isLoading && (
+          <p className="text-sm text-muted-foreground mb-4" data-testid="result-count">
+            {sortedAndFilteredTasks.length === 0
+              ? "No tasks"
+              : `${sortedAndFilteredTasks.length} task${sortedAndFilteredTasks.length !== 1 ? "s" : ""}${hasActiveFilters ? " found" : ""}`}
+          </p>
+        )}
 
         {/* Task Grid */}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="bg-card rounded-xl border h-40 animate-pulse" />
+              <div key={i} className="bg-card rounded-xl border h-44 animate-pulse" />
             ))}
           </div>
-        ) : sortedTasks.length === 0 ? (
+        ) : sortedAndFilteredTasks.length === 0 ? (
           <div className="text-center py-20 bg-card rounded-xl border border-dashed">
             <div className="bg-muted h-12 w-12 rounded-full flex items-center justify-center mx-auto mb-4">
               <ClipboardList className="h-6 w-6 text-muted-foreground" />
             </div>
             <h3 className="text-lg font-medium mb-1">No tasks found</h3>
-            <p className="text-muted-foreground max-w-sm mx-auto mb-6">
-              {statusFilter !== "all" || priorityFilter !== "all"
-                ? "No tasks match your current filters. Try adjusting them."
+            <p className="text-muted-foreground max-w-sm mx-auto mb-6 text-sm">
+              {hasActiveFilters
+                ? "Nothing matches your current search or filters. Try adjusting them."
                 : "You don't have any tasks yet. Create one to get started."}
             </p>
-            {statusFilter === "all" && priorityFilter === "all" && (
-              <Button onClick={() => setIsAddDialogOpen(true)}>
+            {!hasActiveFilters && (
+              <Button onClick={() => setIsAddDialogOpen(true)} data-testid="btn-add-first-task">
                 <Plus className="h-4 w-4 mr-2" />
                 Add First Task
+              </Button>
+            )}
+            {hasActiveFilters && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setStatusFilter("all");
+                  setPriorityFilter("all");
+                  setSearch("");
+                }}
+              >
+                Clear filters
               </Button>
             )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {sortedTasks.map((task) => (
+            {sortedAndFilteredTasks.map((task) => (
               <TaskCard key={task._id} task={task} />
             ))}
           </div>
