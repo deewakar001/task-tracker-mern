@@ -1,12 +1,21 @@
-import { Router } from "express";
+import { Router, type Request, type Response, type NextFunction } from "express";
 import Task from "../models/Task";
 
 const router = Router();
 
-router.get("/tasks", async (req, res) => {
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ message: "Unauthorized" });
+    return;
+  }
+  next();
+}
+
+router.get("/tasks", requireAuth, async (req, res) => {
   try {
+    if (!req.isAuthenticated()) return;
     const { status, priority } = req.query;
-    const filter: Record<string, string> = {};
+    const filter: Record<string, string> = { userId: req.user.id };
     if (status && typeof status === "string") filter.status = status;
     if (priority && typeof priority === "string") filter.priority = priority;
 
@@ -18,9 +27,10 @@ router.get("/tasks", async (req, res) => {
   }
 });
 
-router.get("/tasks/:id", async (req, res) => {
+router.get("/tasks/:id", requireAuth, async (req, res) => {
   try {
-    const task = await Task.findById(req.params.id);
+    if (!req.isAuthenticated()) return;
+    const task = await Task.findOne({ _id: req.params.id, userId: req.user.id });
     if (!task) {
       res.status(404).json({ message: "Task not found" });
       return;
@@ -32,14 +42,22 @@ router.get("/tasks/:id", async (req, res) => {
   }
 });
 
-router.post("/tasks", async (req, res) => {
+router.post("/tasks", requireAuth, async (req, res) => {
   try {
+    if (!req.isAuthenticated()) return;
     const { title, description, status, priority, dueDate } = req.body;
     if (!title || typeof title !== "string" || title.trim() === "") {
       res.status(400).json({ message: "Title is required" });
       return;
     }
-    const task = await Task.create({ title, description, status, priority, dueDate: dueDate || null });
+    const task = await Task.create({
+      userId: req.user.id,
+      title,
+      description,
+      status,
+      priority,
+      dueDate: dueDate || null,
+    });
     res.status(201).json(task);
   } catch (err: unknown) {
     req.log.error({ err }, "Failed to create task");
@@ -56,11 +74,12 @@ router.post("/tasks", async (req, res) => {
   }
 });
 
-router.put("/tasks/:id", async (req, res) => {
+router.put("/tasks/:id", requireAuth, async (req, res) => {
   try {
+    if (!req.isAuthenticated()) return;
     const { title, description, status, priority, dueDate } = req.body;
-    const task = await Task.findByIdAndUpdate(
-      req.params.id,
+    const task = await Task.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.id },
       { title, description, status, priority, dueDate: dueDate !== undefined ? dueDate || null : undefined },
       { new: true, runValidators: true },
     );
@@ -84,9 +103,10 @@ router.put("/tasks/:id", async (req, res) => {
   }
 });
 
-router.delete("/tasks/:id", async (req, res) => {
+router.delete("/tasks/:id", requireAuth, async (req, res) => {
   try {
-    const task = await Task.findByIdAndDelete(req.params.id);
+    if (!req.isAuthenticated()) return;
+    const task = await Task.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
     if (!task) {
       res.status(404).json({ message: "Task not found" });
       return;

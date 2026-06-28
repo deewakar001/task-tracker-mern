@@ -6,9 +6,21 @@ import {
   TaskStatus,
   TaskPriority,
 } from "@workspace/api-client-react";
+import { useAuth } from "@workspace/replit-auth-web";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Plus,
   ListTodo,
@@ -19,6 +31,7 @@ import {
   Sun,
   Search,
   X,
+  LogOut,
 } from "lucide-react";
 import { TaskCard } from "@/components/TaskCard";
 import { TaskForm, TaskFormValues } from "@/components/TaskForm";
@@ -53,6 +66,7 @@ export default function Home() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { theme, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
 
   const queryParams = {
     ...(statusFilter !== "all" && { status: statusFilter as TaskStatus }),
@@ -173,6 +187,30 @@ export default function Home() {
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="rounded-full ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                  <Avatar className="h-8 w-8 cursor-pointer">
+                    <AvatarImage src={user?.profileImageUrl ?? undefined} alt={user?.firstName ?? "User"} />
+                    <AvatarFallback className="text-xs bg-primary/10 text-primary font-semibold">
+                      {user?.firstName?.[0] ?? user?.email?.[0]?.toUpperCase() ?? "U"}
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                {(user?.firstName || user?.email) && (
+                  <div className="px-2 py-1.5 text-sm text-muted-foreground truncate border-b mb-1">
+                    {user.firstName ? `Hi, ${user.firstName}` : user.email}
+                  </div>
+                )}
+                <DropdownMenuItem onClick={logout} className="text-red-600 dark:text-red-400 cursor-pointer">
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
