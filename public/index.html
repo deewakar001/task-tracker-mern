@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Browser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f0f13;
+      --surface:   #1a1a24;
+      --border:    #2a2a3a;
+      --accent:    #6c63ff;
+      --accent2:   #a78bfa;
+      --text:      #e8e8f0;
+      --muted:     #888899;
+      --green:     #34d399;
+      --card-bg:   #1e1e2e;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(12px);
+    }
+    .logo {
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .header-badge {
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--border);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    /* ── Controls ── */
+    .controls {
+      max-width: 1200px;
+      margin: 2rem auto 1.5rem;
+      padding: 0 2rem;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    select, button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      outline: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    select {
+      background: var(--surface);
+      color: var(--text);
+      padding: 0.6rem 1rem;
+      min-width: 200px;
+    }
+    select:focus { border-color: var(--accent); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      padding: 0.6rem 1.5rem;
+      font-weight: 600;
+      border: none;
+    }
+    .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      padding: 0.6rem 1rem;
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    .stats-bar {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+    .stats-bar span { color: var(--accent2); font-weight: 600; }
+
+    /* ── Grid ── */
+    .grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 2rem 2rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+      animation: fadeUp 0.3s ease both;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 8px 30px rgba(108,99,255,0.15);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-category {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent2);
+      background: rgba(108,99,255,0.12);
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      align-self: flex-start;
+    }
+    .card-name {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .card-price {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--green);
+    }
+    .card-date {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: auto;
+    }
+
+    /* ── Load More ── */
+    .load-more-wrap {
+      text-align: center;
+      padding: 1.5rem 0 3rem;
+    }
+    #load-more-btn {
+      padding: 0.75rem 2.5rem;
+      font-size: 0.95rem;
+    }
+
+    /* ── Empty / Loading States ── */
+    .state-msg {
+      text-align: center;
+      color: var(--muted);
+      padding: 4rem 2rem;
+      font-size: 0.95rem;
+    }
+    .state-msg .icon { font-size: 2.5rem; display: block; margin-bottom: 0.75rem; }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      display: inline-block;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+      margin-right: 0.5rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📦 ProductBrowser</div>
+  <div class="header-badge">Cursor-based · Stable Pagination</div>
+</header>
+
+<div class="controls">
+  <select id="category-select">
+    <option value="">All Categories</option>
+  </select>
+  <button class="btn-ghost" id="reset-btn" onclick="resetBrowse()">↺ Reset</button>
+  <div class="stats-bar" id="stats-bar">Loading...</div>
+</div>
+
+<div id="grid" class="grid"></div>
+
+<div class="load-more-wrap" id="load-more-wrap" style="display:none">
+  <button class="btn-primary" id="load-more-btn" onclick="loadMore()">Load More</button>
+</div>
+
+<div id="state-msg" class="state-msg">
+  <span class="icon">⏳</span>Loading products...
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────
+  let nextCursor = null;
+  let hasMore    = false;
+  let totalShown = 0;
+  let currentCat = "";
+  let loading    = false;
+
+  const API = "/api";  // same origin
+
+  // ── Init ───────────────────────────────────────────
+  async function init() {
+    await loadCategories();
+    await loadProducts(true);
+  }
+
+  async function loadCategories() {
+    try {
+      const res  = await fetch(`${API}/products/categories`);
+      const data = await res.json();
+      const sel  = document.getElementById("category-select");
+      data.categories.forEach(cat => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener("change", () => {
+        currentCat = sel.value;
+        resetBrowse();
+      });
+    } catch(e) {
+      console.error("Failed to load categories", e);
+    }
+  }
+
+  // ── Fetch products ─────────────────────────────────
+  async function loadProducts(fresh = false) {
+    if (loading) return;
+    loading = true;
+
+    const btn = document.getElementById("load-more-btn");
+    if (btn) btn.innerHTML = '<span class="spinner"></span>Loading...';
+
+    try {
+      let url = `${API}/products?limit=20`;
+      if (nextCursor && !fresh) url += `&cursor=${encodeURIComponent(nextCursor)}`;
+      if (currentCat)           url += `&category=${encodeURIComponent(currentCat)}`;
+
+      const res  = await fetch(url);
+      const data = await res.json();
+
+      if (fresh) {
+        document.getElementById("grid").innerHTML = "";
+        totalShown = 0;
+      }
+
+      renderCards(data.data);
+
+      nextCursor = data.nextCursor;
+      hasMore    = data.hasMore;
+      totalShown += data.count;
+
+      updateStats();
+      toggleLoadMore();
+      hideStateMsg();
+
+    } catch(e) {
+      showStateMsg("⚠️", "Failed to load products. Is the server running?");
+    } finally {
+      loading = false;
+      if (btn) btn.innerHTML = "Load More";
+    }
+  }
+
+  function loadMore() { loadProducts(false); }
+
+  function resetBrowse() {
+    nextCursor = null;
+    hasMore    = false;
+    totalShown = 0;
+    showStateMsg("⏳", "Loading products...");
+    loadProducts(true);
+  }
+
+  // ── Render ─────────────────────────────────────────
+  function renderCards(products) {
+    const grid = document.getElementById("grid");
+    if (products.length === 0 && totalShown === 0) {
+      showStateMsg("🔍", "No products found.");
+      return;
+    }
+    products.forEach((p, i) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.animationDelay = `${i * 30}ms`;
+      card.innerHTML = `
+        <span class="card-category">${p.category}</span>
+        <div class="card-name">${p.name}</div>
+        <div class="card-price">$${p.price.toFixed(2)}</div>
+        <div class="card-date">Added ${formatDate(p.createdAt)}</div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function updateStats() {
+    const bar = document.getElementById("stats-bar");
+    const catLabel = currentCat ? ` in <span>${currentCat}</span>` : "";
+    bar.innerHTML = `Showing <span>${totalShown.toLocaleString()}</span> products${catLabel}`;
+  }
+
+  function toggleLoadMore() {
+    const wrap = document.getElementById("load-more-wrap");
+    wrap.style.display = hasMore ? "block" : "none";
+  }
+
+  function showStateMsg(icon, msg) {
+    const el = document.getElementById("state-msg");
+    el.innerHTML = `<span class="icon">${icon}</span>${msg}`;
+    el.style.display = "block";
+  }
+
+  function hideStateMsg() {
+    document.getElementById("state-msg").style.display = "none";
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  }
+
+  // ── Start ──────────────────────────────────────────
+  init();
+</script>
+
+</body>
+</html>
