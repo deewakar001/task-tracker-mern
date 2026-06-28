@@ -33,6 +33,7 @@ export interface Task {
   description?: string;
   status: TaskStatus;
   priority: TaskPriority;
+  dueDate?: string | null;
   createdAt: string;
   updatedAt?: string;
 }
@@ -61,6 +62,7 @@ export interface TaskInput {
   description?: string;
   status?: TaskInputStatus;
   priority?: TaskInputPriority;
+  dueDate?: string | null;
 }
 
 export type TaskUpdateStatus = typeof TaskUpdateStatus[keyof typeof TaskUpdateStatus];
@@ -87,6 +89,7 @@ export interface TaskUpdate {
   description?: string;
   status?: TaskUpdateStatus;
   priority?: TaskUpdatePriority;
+  dueDate?: string | null;
 }
 
 export interface DeleteResult {

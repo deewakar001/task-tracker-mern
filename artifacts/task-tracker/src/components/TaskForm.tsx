@@ -22,10 +22,15 @@ import {
 import { Button } from "@/components/ui/button";
 
 const taskSchema = z.object({
-  title: z.string().min(1, "Title is required").max(100, "Title is too long"),
+  title: z.string().min(1, "Title is required").max(200, "Title is too long"),
   description: z.string().max(500, "Description is too long").optional(),
-  status: z.enum([TaskInputStatus.todo, TaskInputStatus['in-progress'], TaskInputStatus.done]).default(TaskInputStatus.todo),
-  priority: z.enum([TaskInputPriority.low, TaskInputPriority.medium, TaskInputPriority.high]).default(TaskInputPriority.medium),
+  status: z
+    .enum([TaskInputStatus.todo, TaskInputStatus["in-progress"], TaskInputStatus.done])
+    .default(TaskInputStatus.todo),
+  priority: z
+    .enum([TaskInputPriority.low, TaskInputPriority.medium, TaskInputPriority.high])
+    .default(TaskInputPriority.medium),
+  dueDate: z.string().optional(),
 });
 
 export type TaskFormValues = z.infer<typeof taskSchema>;
@@ -40,16 +45,17 @@ export function TaskForm({ defaultValues, onSubmit, isPending }: TaskFormProps) 
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
     defaultValues: {
-      title: defaultValues?.title || "",
-      description: defaultValues?.description || "",
-      status: defaultValues?.status || TaskInputStatus.todo,
-      priority: defaultValues?.priority || TaskInputPriority.medium,
+      title: defaultValues?.title ?? "",
+      description: defaultValues?.description ?? "",
+      status: defaultValues?.status ?? TaskInputStatus.todo,
+      priority: defaultValues?.priority ?? TaskInputPriority.medium,
+      dueDate: defaultValues?.dueDate ?? "",
     },
   });
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
         <FormField
           control={form.control}
           name="title"
@@ -70,11 +76,11 @@ export function TaskForm({ defaultValues, onSubmit, isPending }: TaskFormProps) 
             <FormItem>
               <FormLabel>Description (Optional)</FormLabel>
               <FormControl>
-                <Textarea 
-                  placeholder="Add some details..." 
-                  className="resize-none min-h-[100px]"
+                <Textarea
+                  placeholder="Add some details..."
+                  className="resize-none min-h-[80px]"
                   data-testid="input-task-desc"
-                  {...field} 
+                  {...field}
                 />
               </FormControl>
               <FormMessage />
@@ -96,7 +102,7 @@ export function TaskForm({ defaultValues, onSubmit, isPending }: TaskFormProps) 
                   </FormControl>
                   <SelectContent>
                     <SelectItem value={TaskInputStatus.todo}>To Do</SelectItem>
-                    <SelectItem value={TaskInputStatus['in-progress']}>In Progress</SelectItem>
+                    <SelectItem value={TaskInputStatus["in-progress"]}>In Progress</SelectItem>
                     <SelectItem value={TaskInputStatus.done}>Done</SelectItem>
                   </SelectContent>
                 </Select>
@@ -127,7 +133,24 @@ export function TaskForm({ defaultValues, onSubmit, isPending }: TaskFormProps) 
             )}
           />
         </div>
-        <div className="flex justify-end pt-4">
+        <FormField
+          control={form.control}
+          name="dueDate"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Due Date (Optional)</FormLabel>
+              <FormControl>
+                <Input
+                  type="date"
+                  data-testid="input-task-due-date"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <div className="flex justify-end pt-2">
           <Button type="submit" disabled={isPending} data-testid="button-submit-task">
             {isPending ? "Saving..." : "Save Task"}
           </Button>

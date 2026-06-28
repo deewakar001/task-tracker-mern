@@ -5,6 +5,7 @@ export interface ITask extends Document {
   description: string;
   status: "todo" | "in-progress" | "done";
   priority: "low" | "medium" | "high";
+  dueDate?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,6 +32,10 @@ const TaskSchema: Schema = new Schema(
       type: String,
       enum: ["low", "medium", "high"],
       default: "medium",
+    },
+    dueDate: {
+      type: Date,
+      default: null,
     },
   },
   {

@@ -34,12 +34,12 @@ router.get("/tasks/:id", async (req, res) => {
 
 router.post("/tasks", async (req, res) => {
   try {
-    const { title, description, status, priority } = req.body;
+    const { title, description, status, priority, dueDate } = req.body;
     if (!title || typeof title !== "string" || title.trim() === "") {
       res.status(400).json({ message: "Title is required" });
       return;
     }
-    const task = await Task.create({ title, description, status, priority });
+    const task = await Task.create({ title, description, status, priority, dueDate: dueDate || null });
     res.status(201).json(task);
   } catch (err: unknown) {
     req.log.error({ err }, "Failed to create task");
@@ -58,10 +58,10 @@ router.post("/tasks", async (req, res) => {
 
 router.put("/tasks/:id", async (req, res) => {
   try {
-    const { title, description, status, priority } = req.body;
+    const { title, description, status, priority, dueDate } = req.body;
     const task = await Task.findByIdAndUpdate(
       req.params.id,
-      { title, description, status, priority },
+      { title, description, status, priority, dueDate: dueDate !== undefined ? dueDate || null : undefined },
       { new: true, runValidators: true },
     );
     if (!task) {

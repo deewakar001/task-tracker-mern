@@ -162,6 +162,10 @@ components:
         priority:
           type: string
           enum: [low, medium, high]
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -189,6 +193,10 @@ components:
         priority:
           type: string
           enum: [low, medium, high]
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
       required:
         - title
 
@@ -206,6 +214,10 @@ components:
         priority:
           type: string
           enum: [low, medium, high]
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
 
     DeleteResult:
       type: object

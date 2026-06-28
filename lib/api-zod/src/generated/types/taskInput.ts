@@ -14,4 +14,5 @@ export interface TaskInput {
   description?: string;
   status?: TaskInputStatus;
   priority?: TaskInputPriority;
+  dueDate?: Date | null;
 }

@@ -14,4 +14,5 @@ export interface TaskUpdate {
   description?: string;
   status?: TaskUpdateStatus;
   priority?: TaskUpdatePriority;
+  dueDate?: Date | null;
 }

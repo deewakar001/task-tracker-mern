@@ -31,6 +31,7 @@ export const ListTasksResponseItem = zod.object({
   "description": zod.string().optional(),
   "status": zod.enum(['todo', 'in-progress', 'done']),
   "priority": zod.enum(['low', 'medium', 'high']),
+  "dueDate": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date().optional()
 })
@@ -47,7 +48,8 @@ export const CreateTaskBody = zod.object({
   "title": zod.string().min(1),
   "description": zod.string().optional(),
   "status": zod.enum(['todo', 'in-progress', 'done']).optional(),
-  "priority": zod.enum(['low', 'medium', 'high']).optional()
+  "priority": zod.enum(['low', 'medium', 'high']).optional(),
+  "dueDate": zod.coerce.date().nullish()
 })
 
 export const CreateTaskResponse = zod.object({
@@ -56,6 +58,7 @@ export const CreateTaskResponse = zod.object({
   "description": zod.string().optional(),
   "status": zod.enum(['todo', 'in-progress', 'done']),
   "priority": zod.enum(['low', 'medium', 'high']),
+  "dueDate": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date().optional()
 })
@@ -74,6 +77,7 @@ export const GetTaskResponse = zod.object({
   "description": zod.string().optional(),
   "status": zod.enum(['todo', 'in-progress', 'done']),
   "priority": zod.enum(['low', 'medium', 'high']),
+  "dueDate": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date().optional()
 })
@@ -93,7 +97,8 @@ export const UpdateTaskBody = zod.object({
   "title": zod.string().min(1).optional(),
   "description": zod.string().optional(),
   "status": zod.enum(['todo', 'in-progress', 'done']).optional(),
-  "priority": zod.enum(['low', 'medium', 'high']).optional()
+  "priority": zod.enum(['low', 'medium', 'high']).optional(),
+  "dueDate": zod.coerce.date().nullish()
 })
 
 export const UpdateTaskResponse = zod.object({
@@ -102,6 +107,7 @@ export const UpdateTaskResponse = zod.object({
   "description": zod.string().optional(),
   "status": zod.enum(['todo', 'in-progress', 'done']),
   "priority": zod.enum(['low', 'medium', 'high']),
+  "dueDate": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date().optional()
 })
